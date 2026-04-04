@@ -4,8 +4,9 @@ import {
   ChevronRight,
   Plus,
   Clock,
-  MoreHorizontal,
   Calendar as CalendarIcon,
+  Trash2,
+  Check,
 } from "lucide-react";
 import {
   getDayHourlyForMonth,
@@ -19,7 +20,9 @@ import {
   updateOffsetWithDateCalendar,
   updateOffsetWithDateCalendarForMonth,
   useIntersectionObserver,
-  checkDuplicates
+  checkDuplicates,
+
+
 } from "react-weekly-planning";
 import {
   DatePicker,
@@ -43,8 +46,12 @@ interface CalendarEvent {
   time: string;
   colorClass: string;
   onDragStart?: (e: React.DragEvent) => void;
+  onDragEnd?: (e: React.DragEvent) => void;
 }
 
+/**
+ * Calendar header component (navigation and title)
+ */
 const CalendarHeader: React.FC<{
   monthOffset: number;
   onPrev: () => void;
@@ -52,66 +59,101 @@ const CalendarHeader: React.FC<{
   onToday: () => void;
   onDateChange: (date: dayjs.Dayjs | null) => void;
 }> = ({ monthOffset, onPrev, onNext, onToday, onDateChange }) => {
-  const currentMonth = dayjs().add(monthOffset, "month").format("MMMM YYYY");
+  const currentMonthStr = dayjs().add(monthOffset, "month").format("MMMM YYYY");
 
   return (
-    <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4 px-4">
-      <div className="flex flex-col gap-2">
-        <div className="flex items-center gap-6 flex-col">
-          <h2 className="text-4xl md:text-5xl font-extrabold text-gray-900 tracking-tighter capitalize leading-tight">
-            {currentMonth}
-          </h2>
-          <div className="flex items-center gap-3">
-            <div className="flex items-center bg-white rounded-2xl border border-gray-100 p-1.5 shadow-sm">
-              <button
-                onClick={onPrev}
-                className="p-1.5 text-gray-400 hover:text-gray-900 hover:bg-gray-50 rounded-xl transition-all"
-              >
-                <ChevronLeft size={20} />
-              </button>
-              <button
-                onClick={onToday}
-                className="px-4 text-sm font-bold text-gray-700 hover:text-gray-900 whitespace-nowrap"
-              >
-                Aujourd'hui
-              </button>
-              <button
-                onClick={onNext}
-                className="p-1.5 text-gray-400 hover:text-gray-900 hover:bg-gray-50 rounded-xl transition-all"
-              >
-                <ChevronRight size={20} />
-              </button>
-            </div>
-            <DatePicker
-              picker="month"
-              onChange={onDateChange}
-              allowClear={false}
-              suffixIcon={<CalendarIcon size={16} className="text-gray-400" />}
-              className="h-[46px] rounded-2xl border-gray-100 hover:border-indigo-200 transition-all shadow-sm"
-              placeholder="Sélectionner un mois"
-              value={dayjs().add(monthOffset, "month")}
-            />
-          </div>
+    <div className="flex flex-col gap-6 mb-8 relative ">
+      <div className="flex items-center justify-between px-2 ">
+        <h2 className="text-2xl font-black text-gray-900 capitalize tracking-tight">{currentMonthStr}</h2>
+
+        {/* Navigation controls (Prev Month, Today, Picker, Next Month) */}
+        <div className="flex items-center gap-2 bg-white rounded-xl border border-gray-100 p-1.5 shadow-sm">
+          <button
+            onClick={onPrev}
+            className="p-1.5 text-gray-400 hover:text-gray-900 hover:bg-gray-50 rounded-lg transition-all"
+          >
+            <ChevronLeft size={20} />
+          </button>
+          <button
+            onClick={onToday}
+            className="px-4 text-xs font-black text-gray-500 hover:text-[#3d5a35] uppercase tracking-widest transition-colors"
+          >
+            Today
+          </button>
+
+          {/* Integrated Ant Design Month Picker */}
+
+          <button
+            onClick={onNext}
+            className="p-1.5 text-gray-400 hover:text-gray-900 hover:bg-gray-50 rounded-lg transition-all"
+          >
+            <ChevronRight size={20} />
+          </button>
+          <DatePicker
+            picker="month"
+            onChange={onDateChange}
+            allowClear={false}
+            suffixIcon={<CalendarIcon size={16} className="text-[#3d5a35]" />}
+            className="h-11 rounded-lg border-gray-200 hover:border-[#3d5a35] focus:border-[#3d5a35] transition-all shadow-sm bg-white font-bold"
+            placeholder="Select month"
+            value={dayjs().add(monthOffset, "month")}
+          />
         </div>
       </div>
     </div>
   );
 };
 
-const EventPill: React.FC<CalendarEvent> = ({ title, time, colorClass, onDragStart }) => (
-  <div
-    draggable={!!onDragStart}
-    onDragStart={onDragStart}
-    className={`p-2.5 mb-1.5 rounded-xl border flex flex-col gap-1 cursor-pointer hover:scale-[102%] transition-all duration-300 shadow-sm hover:shadow-md active:scale-95 active:shadow-inner ${colorClass}`}
-  >
-    <span className="font-semibold text-xs leading-tight">{title}</span>
-    <div className="flex items-center gap-1.5 opacity-80 mt-1">
-      <Clock size={10} />
-      <span className="text-[10px] font-bold tracking-wide">{time}</span>
-    </div>
-  </div>
-);
+/**
+ * Event Pill component (Individual task block)
+ */
+const EventPill: React.FC<CalendarEvent & { onClick?: (e: React.MouseEvent) => void }> = ({ title, time, colorClass, onDragStart, onDragEnd, id, onClick }) => {
+  // Icon selector based on category (color)
+  const getIcon = () => {
+    if (colorClass.includes("red")) return <Clock size={12} className="text-red-500 opacity-60" />;
+    if (colorClass.includes("green")) return <Clock size={12} className="text-emerald-500 opacity-60" />;
+    if (colorClass.includes("blue")) return <Clock size={12} className="text-blue-500 opacity-60" />;
+    return <Clock size={12} className="text-[#3d5a35] opacity-60" />;
+  };
 
+  /**
+   * Generates a deterministic (but random-looking) solid background color based on task ID.
+   */
+  const getBgColor = () => {
+    const bgColors = ["bg-red-50", "bg-emerald-50", "bg-blue-50", "bg-[#3d5a35]/10", "bg-purple-50", "bg-pink-50", "bg-indigo-50", "bg-slate-50"];
+    const hash = id.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+    return bgColors[hash % bgColors.length];
+  };
+
+  const randomBg = getBgColor();
+
+  return (
+    <div
+      draggable={!!onDragStart}
+      onDragStart={onDragStart}
+      onDragEnd={onDragEnd}
+      onClick={onClick}
+      className={`relative mb-2 rounded-lg flex overflow-hidden cursor-pointer hover:shadow-md transition-all shadow-sm group border border-gray-100/40 cardShadow ${randomBg} bg-opacity-100`}
+      style={{ minHeight: '56px' }}
+    >
+      {/* Left accent vertical bar */}
+      <div className={`w-1.5 self-stretch ${colorClass.split(' ').find(c => c.startsWith('border-l-'))?.replace('border-l-', 'bg-') || 'bg-emerald-400'}`} />
+      <div className="flex flex-col flex-1 px-3 py-2 gap-1 justify-center overflow-hidden">
+        <div className="flex items-center gap-2">
+          {getIcon()}
+          <span className="text-[10px] font-bold text-gray-500 tracking-tight whitespace-nowrap">{time}</span>
+        </div>
+        <div className="font-bold text-[13px] leading-tight text-gray-800 truncate pr-1">
+          {title}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/**
+ * Render optimization via Intersection Observer (skips rendering of off-screen items)
+ */
 const VirtualItem: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const ref = React.useRef<HTMLDivElement>(null);
   const { entry, height } = useIntersectionObserver(ref, {
@@ -131,12 +173,18 @@ const VirtualItem: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   );
 };
 
+/**
+ * Main Calendar Grid component (Manages all tasks)
+ */
 const CalendarGrid: React.FC<{ monthOffset: number }> = ({ monthOffset }) => {
-  const currentMonthDays: MonthDay[] = getMonthDay(monthOffset);
-  const currentMonthHourly = getDayHourlyForMonth(monthOffset);
-  const { addTask, getTasks, getTask, deleteTask } = useCalendarTaskContext();
+  // Retrieve task management tools from react-weekly-planning
+  const { addTask, getTasks, getTask, deleteTask, updateTask } = useCalendarTaskContext();
   const today = new Date();
+
+  // UI States (Modal, Editing, Day Selection)
   const [isModalOpen, setIsModalOpen] = React.useState(false);
+  const [dragOverDay, setDragOverDay] = React.useState<number | null>(null);
+  const [editingTask, setEditingTask] = React.useState<{ task: TaskFeildsType; hash: string } | null>(null);
   const [selectedDayInfo, setSelectedDayInfo] = React.useState<{
     day: Date;
     dayIndex: number;
@@ -145,7 +193,15 @@ const CalendarGrid: React.FC<{ monthOffset: number }> = ({ monthOffset }) => {
   } | null>(null);
   const [form] = Form.useForm();
 
+  // Day data for the current month view
+  const currentMonthDays: MonthDay[] = getMonthDay(monthOffset);
+  const currentMonthHourly = getDayHourlyForMonth(monthOffset);
+
+  /**
+   * Opens modal to CREATE a new event on a specific day.
+   */
   const handleOpenModal = (dayIndex: number) => {
+    setEditingTask(null);
     const hourlyInfo = currentMonthHourly[dayIndex];
     setSelectedDayInfo({
       day: hourlyInfo.day,
@@ -158,17 +214,55 @@ const CalendarGrid: React.FC<{ monthOffset: number }> = ({ monthOffset }) => {
     const endHour = parseFloat(millisecondsToHours(hourlyInfo.end));
 
     form.setFieldsValue({
+      title: "",
       timeRange: [
         dayjs().startOf("day").add(startHour, "hour"),
         dayjs().startOf("day").add(endHour, "hour"),
       ],
-      color: "bg-blue-50 text-blue-700 border-blue-200/60",
+      color: "bg-red-50 text-red-700 border-l-4 border-l-red-400",
     });
 
     setIsModalOpen(true);
   };
 
+  /**
+   * Opens modal to MODIFY an existing task.
+   */
+  const handleEditTask = (task: TaskFeildsType, hash: string) => {
+    setEditingTask({ task, hash });
+    setSelectedDayInfo({
+      day: task.taskDate as any,
+      dayIndex: task.dayIndex,
+      start: task.taskStart,
+      end: task.taskEnd,
+    });
+
+    form.setFieldsValue({
+      title: task.taskSummary,
+      timeRange: [dayjs(task.taskStart), dayjs(task.taskEnd)],
+      color: task.taskColor,
+    });
+
+    setIsModalOpen(true);
+  };
+
+  /**
+   * Handles task DELETION via the modal button.
+   */
+  const handleDeleteTask = () => {
+    if (editingTask) {
+      deleteTask(editingTask.hash, editingTask.task.id);
+      setIsModalOpen(false);
+      message.success("Task deleted!");
+    }
+  };
+
+  /**
+   * Triggered when starting a task DRAG-AND-DROP.
+   */
   const handleDragStart = (e: React.DragEvent, task: TaskFeildsType, hash: string) => {
+    const target = e.currentTarget as HTMLElement;
+    target.style.opacity = "0.4";
     sessionStorage.setItem("calendardragtaskId", task.id);
     sessionStorage.setItem("calendardragtaskStart", task.taskStart.toString());
     sessionStorage.setItem("calendardragtaskEnd", task.taskEnd.toString());
@@ -176,20 +270,33 @@ const CalendarGrid: React.FC<{ monthOffset: number }> = ({ monthOffset }) => {
     sessionStorage.setItem("calendardraghash", hash);
   };
 
+  /**
+   * Resets styles and states after dragging ends.
+   */
+  const handleDragEnd = (e: React.DragEvent) => {
+    const target = e.currentTarget as HTMLElement;
+    target.style.opacity = "1";
+    setDragOverDay(null);
+  };
+
+  /**
+   * Handles task DROP onto a new cell.
+   */
   const handleDrop = (e: React.DragEvent, dayIndex: number, hash: string) => {
     e.preventDefault();
-    const result = getNewTaskForDropOrPaste(dayIndex, "Projet Nebula", getTask, hash);
+    setDragOverDay(null);
+    const result = getNewTaskForDropOrPaste(dayIndex, "Project Nebula", getTask, hash);
     if (result && result.newTask) {
       const tasks = getTasks(hash);
       const isDuplicate = checkDuplicates(
         tasks.filter((t) => t.id !== result.newTask.id),
         result.newTask.taskStart,
         result.newTask.taskEnd,
-        "Projet Nebula"
+        "Project Nebula"
       );
 
       if (isDuplicate) {
-        message.warning("Une tâche existe déjà sur ce créneau horaire.");
+        message.warning("A task already exists in this time slot.");
         return;
       }
 
@@ -198,7 +305,10 @@ const CalendarGrid: React.FC<{ monthOffset: number }> = ({ monthOffset }) => {
     }
   };
 
-  const handleAddTask = (values: any) => {
+  /**
+   * SAVES changes (Add or Update) after form submission.
+   */
+  const handleSaveTask = (values: any) => {
     if (!selectedDayInfo) return;
 
     const { title, timeRange, color } = values;
@@ -207,78 +317,94 @@ const CalendarGrid: React.FC<{ monthOffset: number }> = ({ monthOffset }) => {
     const startMs = dayBasis.hour(start.hour()).minute(start.minute()).second(0).millisecond(0).valueOf();
     const endMs = dayBasis.hour(end.hour()).minute(end.minute()).second(0).millisecond(0).valueOf();
 
-    const newTask: TaskFeildsType = {
-      id: getUniqueId(),
+    const taskData: TaskFeildsType = {
+      id: editingTask ? editingTask.task.id : getUniqueId(),
       taskSummary: title,
       taskStart: startMs,
       taskEnd: endMs,
       taskDate: selectedDayInfo.day,
       taskExpiryDate: dayjs(selectedDayInfo.day).add(1, "day").valueOf() as any,
-      groupId: "Projet Nebula",
+      groupId: "Project Nebula",
       dayIndex: selectedDayInfo.dayIndex,
       taskColor: color,
     };
 
     const dayWeekOffset = updateOffsetWithDateCalendar(selectedDayInfo.day);
-    const hash = getHash(dayWeekOffset, "Projet Nebula", selectedDayInfo.dayIndex).day;
+    const hash = getHash(dayWeekOffset, "Project Nebula", selectedDayInfo.dayIndex).day;
     const tasks = getTasks(hash);
 
-    if (checkDuplicates(tasks, startMs, endMs, "Projet Nebula")) {
-      message.error("Cette plage horaire est déjà occupée par une autre tâche.");
+    const otherTasks = editingTask ? tasks.filter(t => t.id !== editingTask.task.id) : tasks;
+
+    // Check for duplicates before saving
+    if (checkDuplicates(otherTasks, startMs, endMs, "Project Nebula")) {
+      message.error("This time slot is already occupied.");
       return;
     }
 
-    addTask(newTask);
+    if (editingTask) {
+      updateTask(editingTask.hash, editingTask.task.id, taskData);
+      message.success("Task updated!");
+    } else {
+      addTask(taskData);
+      message.success("Task added!");
+    }
+
     setIsModalOpen(false);
     form.resetFields();
-    message.success("Tâche ajoutée avec succès !");
   };
 
   const colorOptions = [
-    { label: "Bleu", value: "bg-blue-50 text-blue-700 border-blue-200/60" },
-    { label: "Violet", value: "bg-purple-50 text-purple-700 border-purple-200/60" },
-    { label: "Orange", value: "bg-orange-50 text-orange-700 border-orange-200/60" },
-    { label: "Vert", value: "bg-emerald-50 text-emerald-700 border-emerald-200/60" },
-    { label: "Gris", value: "bg-gray-100 text-gray-700 border-gray-200/60" },
-    { label: "Noir", value: "bg-[#1a1a1a] text-white border-transparent" },
+    { label: "Work Order", value: "bg-red-50 text-red-700 border-l-4 border-l-red-400" },
+    { label: "Move-In", value: "bg-emerald-50 text-emerald-700 border-l-4 border-l-emerald-400" },
+    { label: "Move-Out", value: "bg-blue-50 text-blue-700 border-l-4 border-l-blue-400" },
+    { label: "Notes", value: "bg-emerald-50 text-emerald-700 border-l-4 border-l-emerald-400" },
   ];
 
   return (
-    <ConfigProvider theme={{ token: { colorPrimary: "#4f46e5", borderRadius: 12 } }}>
-      <div className="flex flex-col h-full bg-white/30 rounded-lg p-5">
-        <div className="grid grid-cols-7 flex-1 gap-3">
-          {currentMonthDays.map((day) => {
+    <ConfigProvider theme={{ token: { colorPrimary: "#3d5a35", borderRadius: 8 } }}>
+      <div className="flex flex-col h-full border-2 border-gray-200/60 rounded-2xl overflow-hidden bg-white/10">
+        <div className="grid grid-cols-7 flex-1">
+          {currentMonthDays.map((day, idx) => {
             const isToday = day.dayOfTheMonth === today.getDate() &&
               currentMonthHourly[day.dayOfTheMonth - 1].day.getMonth() === today.getMonth() &&
               currentMonthHourly[day.dayOfTheMonth - 1].day.getFullYear() === today.getFullYear();
             const dayWeekOffset = updateOffsetWithDateCalendar(currentMonthHourly[day.dayOfTheMonth - 1].day);
-            const hash = getHash(dayWeekOffset, "Projet Nebula", day.dayOfTheMonth - 1).day;
+            const hash = getHash(dayWeekOffset, "Project Nebula", day.dayOfTheMonth - 1).day;
             const tasks = getTasks(hash);
 
-            return (
+            const isFirstRow = idx < 7;
+            const isDragOver = dragOverDay === idx;
 
+            return (
               <div
                 key={day.dayOfTheMonth}
+                onDragOver={(e) => { e.preventDefault(); setDragOverDay(idx); }}
+                onDragLeave={() => setDragOverDay(null)}
                 onDrop={(e) => handleDrop(e, day.dayOfTheMonth - 1, hash)}
-                onDragOver={(e) => e.preventDefault()}
-                className={`group relative p-3 min-h-[140px] rounded-3xl transition-all duration-300 border 
-                  ${isToday ? "bg-gradient-to-b from-indigo-50 to-white border-indigo-200 shadow-sm ring-4 ring-white"
-                    : "bg-white border-gray-100 hover:shadow-md hover:border-gray-200 hover:-translate-y-0.5"}`}
+                onClick={() => handleOpenModal(idx)}
+                className={`group relative p-3 h-full flex flex-col transition-all duration-300 border-r-2 border-b-2 border-gray-200/50 last:border-r-0 cursor-pointer
+                  ${isToday ? "bg-[#3d5a35] " : "bg-white/10 hover:bg-white/20"}
+                  ${isDragOver ? "bg-[#3d5a35]/25 scale-[1.01] z-10 shadow-inner ring-2 ring-[#3d5a35]/30 ring-inset" : ""}`}
               >
-                <div className="flex justify-between items-start mb-3">
-                  <div className={`p-2 gap-2 text-sm w-auto h-8 flex items-center justify-center rounded-xl transition-colors
-                                   ${isToday ? "bg-indigo-600 text-white shadow-md shadow-indigo-200" : "text-gray-700 group-hover:bg-gray-100"}`}>
-                    <span>{day.day}</span>
-                    <span className="font-extrabold">{day.dayOfTheMonth}</span>
+                {/* Day cell header (Number and day name for the first row) */}
+                <div className="flex justify-between items-start mb-2 shrink-0 pointer-events-none">
+                  <div className="flex items-center gap-2">
+                    <span className={`w-8 h-8 flex items-center justify-center text-sm font-black rounded-lg transition-all
+                                   ${isToday ? "bg-white/20 text-white" : "text-gray-900"}`}>
+                      {day.dayOfTheMonth}
+                    </span>
+                    {isFirstRow && (
+                      <span className={`text-[10px] font-black uppercase tracking-widest ${isToday ? "text-white/80" : "text-gray-400"}`}>{day.day}</span>
+                    )}
                   </div>
-                  <button
-                    onClick={() => handleOpenModal(currentMonthDays.indexOf(day))}
-                    className="opacity-0 group-hover:opacity-100 p-1.5 text-gray-400 hover:text-gray-900 bg-gray-50 hover:bg-gray-100 rounded-lg transition-all"
-                  >
-                    <MoreHorizontal size={16} />
-                  </button>
+
+                  <div className={`opacity-0 group-hover:opacity-100 p-1.5 rounded-lg transition-all ${isToday ? "text-white/80" : "text-gray-400"}`}>
+                    <Plus size={16} />
+                  </div>
                 </div>
-                <div className="flex flex-col">
+
+                {/* Day tasks list - with internal scrolling */}
+                <div className="flex-1 overflow-y-auto pr-1 flex flex-col gap-0.5 scrollbar-hide hover:scrollbar-default">
                   {tasks.map((task) => {
                     if (task.dayIndex !== day.dayOfTheMonth - 1) return null;
                     return (
@@ -289,27 +415,34 @@ const CalendarGrid: React.FC<{ monthOffset: number }> = ({ monthOffset }) => {
                           time={`${millisecondsToHours(task.taskStart)} - ${millisecondsToHours(task.taskEnd)}`}
                           colorClass={task.taskColor}
                           onDragStart={(e) => handleDragStart(e, task, hash)}
+                          onDragEnd={handleDragEnd}
+                          onClick={(e) => {
+                            e?.stopPropagation();
+                            handleEditTask(task, hash);
+                          }}
                         />
                       </VirtualItem>
                     );
                   })}
                 </div>
               </div>
-
             );
           })}
         </div>
 
+        {/* Create/Edit event modal */}
         <Modal
           title={
-            <div className="flex items-center gap-2 mb-2">
-              <div className="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center text-white shadow-sm">
-                <Plus size={18} />
+            <div className="flex items-center gap-3 mb-2">
+              <div className="w-10 h-10 bg-[#3d5a35] rounded-xl flex items-center justify-center text-white shadow-sm">
+                <Plus size={24} strokeWidth={2.5} />
               </div>
               <div className="flex flex-col">
-                <span className="text-xl font-bold text-gray-900 leading-tight">Nouvelle tâche</span>
-                <span className="text-[11px] text-gray-500 font-semibold uppercase tracking-wider mt-0.5">
-                  {selectedDayInfo && dayjs(selectedDayInfo.day).format("dddd D MMMM")}
+                <span className="text-xl font-black text-gray-900 leading-tight">
+                  {editingTask ? "Edit" : "Create"} Event
+                </span>
+                <span className="text-[10px] text-gray-400 font-bold uppercase tracking-wider mt-0.5">
+                  {selectedDayInfo && dayjs(selectedDayInfo.day).format("dddd, MMMM D")}
                 </span>
               </div>
             </div>
@@ -318,39 +451,67 @@ const CalendarGrid: React.FC<{ monthOffset: number }> = ({ monthOffset }) => {
           onCancel={() => setIsModalOpen(false)}
           footer={null}
           centered
-          width={450}
-          className="premium-modal"
+          width={420}
+          className="calendar-modal"
         >
-          <Form form={form} layout="vertical" onFinish={handleAddTask} className="mt-6">
+          <Form form={form} layout="vertical" onFinish={handleSaveTask} className="mt-8">
             <Form.Item
               name="title"
-              label={<span className="text-sm font-bold text-gray-700">Titre de la tâche</span>}
-              rules={[{ required: true, message: "Veuillez saisir un titre" }]}
+              label={<span className="text-xs font-black text-gray-400 uppercase tracking-widest">Title</span>}
+              rules={[{ required: true, message: "Please enter a title" }]}
             >
-              <Input placeholder="Ex: Réunion d'équipe" className="py-2.5 rounded-xl border-gray-200" />
+              <Input placeholder="Team Brainstorming" className="py-3 px-4 rounded-xl border-gray-200 bg-gray-50 focus:bg-white transition-all font-bold placeholder:text-gray-300" />
             </Form.Item>
             <Form.Item
               name="timeRange"
-              label={<span className="text-sm font-bold text-gray-700">Heure de début et fin</span>}
-              rules={[{ required: true, message: "Veuillez sélectionner une plage horaire" }]}
+              label={<span className="text-xs font-black text-gray-400 uppercase tracking-widest">Time Range</span>}
+              rules={[{ required: true, message: "Please select a time" }]}
             >
-              <TimePicker.RangePicker format="HH:mm" className="w-full py-2.5 rounded-xl border-gray-200" placeholder={["Début", "Fin"]} />
+              <TimePicker.RangePicker format="HH:mm" className="w-full py-3 px-4 rounded-xl border-gray-200 bg-gray-50 focus:bg-white transition-all font-bold" placeholder={["Start", "End"]} />
             </Form.Item>
-            <Form.Item name="color" label={<span className="text-sm font-bold text-gray-700">Couleur</span>}>
-              <Select className="h-11 rounded-xl">
+            <Form.Item name="color" label={<span className="text-xs font-black text-gray-400 uppercase tracking-widest">Category</span>}>
+              <Select className="h-12 rounded-xl" dropdownStyle={{ borderRadius: '16px', padding: '8px' }}>
+                <Select.Option key="emerald" value="bg-emerald-50 text-emerald-700 border-l-4 border-l-emerald-400">
+                  <div className="flex items-center gap-3 py-1">
+                    <div className="w-3 h-3 rounded-full bg-emerald-500" />
+                    <span className="font-bold text-gray-700">Generic Task</span>
+                  </div>
+                </Select.Option>
                 {colorOptions.map((option) => (
                   <Select.Option key={option.value} value={option.value}>
-                    <div className="flex items-center gap-2">
-                      <div className={`w-4 h-4 rounded-full border ${option.value}`} />
-                      <span>{option.label}</span>
+                    <div className="flex items-center gap-3 py-1">
+                      <div className={`w-3 h-3 rounded-full ${option.value.split(' ')[2].replace('border-l-', 'bg-')}`} />
+                      <span className="font-bold text-gray-700">{option.label}</span>
                     </div>
                   </Select.Option>
                 ))}
               </Select>
             </Form.Item>
-            <div className="flex gap-3 mt-8">
-              <Button onClick={() => setIsModalOpen(false)} className="flex-1 h-12 rounded-xl text-sm font-bold text-gray-500 border-gray-200 hover:text-gray-900">Annuler</Button>
-              <Button type="primary" htmlType="submit" className="flex-1 h-12 rounded-xl text-sm font-bold bg-indigo-600 hover:bg-indigo-700 border-none shadow-md shadow-indigo-100">Ajouter la tâche</Button>
+
+            {/* Action buttons: Delete, Cancel, Save/Update */}
+            <div className="flex gap-4 mt-12">
+              {editingTask && (
+                <button
+                  type="button"
+                  onClick={handleDeleteTask}
+                  className="w-14 h-14 shrink-0 rounded-2xl flex items-center justify-center bg-red-50 text-red-500 hover:bg-red-100 transition-all border border-transparent hover:scale-105"
+                >
+                  <Trash2 size={22} strokeWidth={2.5} />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setIsModalOpen(false)}
+                className="flex-1 h-14 rounded-2xl text-sm font-black text-gray-400 hover:text-gray-900 bg-gray-100 hover:bg-gray-200 transition-all border border-transparent"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="w-14 h-14 shrink-0 rounded-2xl flex items-center justify-center bg-[#3d5a35] text-white hover:bg-[#2d4627] shadow-lg shadow-emerald-100/20 transition-all hover:-translate-y-0.5 border border-transparent"
+              >
+                <Check size={24} strokeWidth={3} />
+              </button>
             </div>
           </Form>
         </Modal>
@@ -370,11 +531,24 @@ export default function App() {
 
   return (
     <CalendarTaskContextProvider hashScope="day">
-      <div className="min-h-screen bg-[#F8F9FB] flex flex-col font-sans selection:bg-indigo-100 selection:text-indigo-900 relative overflow-hidden">
-        <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-indigo-200/40 rounded-full blur-[100px] pointer-events-none"></div>
-        <div className="absolute bottom-[-10%] right-[-10%] w-[30%] h-[30%] bg-purple-200/40 rounded-full blur-[100px] pointer-events-none"></div>
-        <main className="flex-1 px-8 py-10 max-w-[1600px] mx-auto w-full flex flex-col relative z-0">
-          <CalendarHeader monthOffset={monthOffset} onPrev={handlePrevMonth} onNext={handleNextMonth} onToday={handleToday} onDateChange={handleDateChange} />
+
+      <div className="min-h-screen flex flex-col font-sans selection:bg-[#3d5a35]/20 selection:text-[#3d5a35] relative bg-transparent">
+        <main className="flex-1 px-6 py-6 w-full flex flex-col max-w-full relative">
+          <div className="sticky top-0 z-50 bg-transparent py-4 -mx-6 px-10 mb-8 flex items-center overflow-visible transition-all">
+            <div className="flex-1">
+              <CalendarHeader monthOffset={monthOffset} onPrev={handlePrevMonth} onNext={handleNextMonth} onToday={handleToday} onDateChange={handleDateChange} />
+            </div>
+          </div>
+
+          {/* Nature Decoration - Floating Pot */}
+          <div className="absolute top-[50px] right-0 z-[100]">
+            <img
+              src="pot.png"
+              alt="Decoration"
+              className="w-[150px] drop-shadow-xl"
+            />
+          </div>
+
           <div className="flex-1">
             <CalendarGrid monthOffset={monthOffset} />
           </div>

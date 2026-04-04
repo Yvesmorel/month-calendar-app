@@ -1,3 +1,44 @@
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;700;800;900&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  body {
+    @apply font-sans text-gray-900;
+    background-color: #FDF9F3;
+    background-image: url('../public/bg.png');
+    background-size: cover;
+    background-attachment: fixed;
+    background-position: bottom right;
+    background-repeat: no-repeat;
+  }
+}
+
+html {
+  scroll-behavior: smooth;
+  overflow-x: hidden;
+}
+
+:root {
+  font-family: 'Montserrat', sans-serif !important;
+}
+
+.cardShadow {
+  box-shadow: 0 7px 18px 0 rgba(15, 105, 115, .03), 0 6px 10px 0 rgba(15, 105, 115, .04), 0 3px 5px 0 rgba(15, 105, 115, .05);
+}
+
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+::selection {
+  background-color: rgba(61, 90, 53, 0.2);
+  color: #3d5a35;
+}
