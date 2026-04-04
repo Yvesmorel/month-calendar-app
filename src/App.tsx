@@ -19,6 +19,7 @@ import {
   updateOffsetWithDateCalendar,
   updateOffsetWithDateCalendarForMonth,
   useIntersectionObserver,
+  checkDuplicates
 } from "react-weekly-planning";
 import {
   DatePicker,
@@ -179,6 +180,19 @@ const CalendarGrid: React.FC<{ monthOffset: number }> = ({ monthOffset }) => {
     e.preventDefault();
     const result = getNewTaskForDropOrPaste(dayIndex, "Projet Nebula", getTask, hash);
     if (result && result.newTask) {
+      const tasks = getTasks(hash);
+      const isDuplicate = checkDuplicates(
+        tasks.filter((t) => t.id !== result.newTask.id),
+        result.newTask.taskStart,
+        result.newTask.taskEnd,
+        "Projet Nebula"
+      );
+
+      if (isDuplicate) {
+        message.warning("Une tâche existe déjà sur ce créneau horaire.");
+        return;
+      }
+
       deleteTask(result.newTask.draghash, result.newTask.id);
       addTask({ ...result.newTask, id: getUniqueId() });
     }
@@ -205,6 +219,15 @@ const CalendarGrid: React.FC<{ monthOffset: number }> = ({ monthOffset }) => {
       taskColor: color,
     };
 
+    const dayWeekOffset = updateOffsetWithDateCalendar(selectedDayInfo.day);
+    const hash = getHash(dayWeekOffset, "Projet Nebula", selectedDayInfo.dayIndex).day;
+    const tasks = getTasks(hash);
+
+    if (checkDuplicates(tasks, startMs, endMs, "Projet Nebula")) {
+      message.error("Cette plage horaire est déjà occupée par une autre tâche.");
+      return;
+    }
+
     addTask(newTask);
     setIsModalOpen(false);
     form.resetFields();
@@ -229,49 +252,50 @@ const CalendarGrid: React.FC<{ monthOffset: number }> = ({ monthOffset }) => {
               currentMonthHourly[day.dayOfTheMonth - 1].day.getMonth() === today.getMonth() &&
               currentMonthHourly[day.dayOfTheMonth - 1].day.getFullYear() === today.getFullYear();
             const dayWeekOffset = updateOffsetWithDateCalendar(currentMonthHourly[day.dayOfTheMonth - 1].day);
-            const hash = getHash(dayWeekOffset).week;
+            const hash = getHash(dayWeekOffset, "Projet Nebula", day.dayOfTheMonth - 1).day;
             const tasks = getTasks(hash);
 
             return (
-              <VirtualItem key={day.dayOfTheMonth}>
-                <div
-                  onDrop={(e) => handleDrop(e, day.dayOfTheMonth - 1, hash)}
-                  onDragOver={(e) => e.preventDefault()}
-                  className={`group relative p-3 min-h-[140px] rounded-3xl transition-all duration-300 border 
+
+              <div
+                key={day.dayOfTheMonth}
+                onDrop={(e) => handleDrop(e, day.dayOfTheMonth - 1, hash)}
+                onDragOver={(e) => e.preventDefault()}
+                className={`group relative p-3 min-h-[140px] rounded-3xl transition-all duration-300 border 
                   ${isToday ? "bg-gradient-to-b from-indigo-50 to-white border-indigo-200 shadow-sm ring-4 ring-white"
-                      : "bg-white border-gray-100 hover:shadow-md hover:border-gray-200 hover:-translate-y-0.5"}`}
-                >
-                  <div className="flex justify-between items-start mb-3">
-                    <div className={`p-2 gap-2 text-sm w-auto h-8 flex items-center justify-center rounded-xl transition-colors
+                    : "bg-white border-gray-100 hover:shadow-md hover:border-gray-200 hover:-translate-y-0.5"}`}
+              >
+                <div className="flex justify-between items-start mb-3">
+                  <div className={`p-2 gap-2 text-sm w-auto h-8 flex items-center justify-center rounded-xl transition-colors
                                    ${isToday ? "bg-indigo-600 text-white shadow-md shadow-indigo-200" : "text-gray-700 group-hover:bg-gray-100"}`}>
-                      <span>{day.day}</span>
-                      <span className="font-extrabold">{day.dayOfTheMonth}</span>
-                    </div>
-                    <button
-                      onClick={() => handleOpenModal(currentMonthDays.indexOf(day))}
-                      className="opacity-0 group-hover:opacity-100 p-1.5 text-gray-400 hover:text-gray-900 bg-gray-50 hover:bg-gray-100 rounded-lg transition-all"
-                    >
-                      <MoreHorizontal size={16} />
-                    </button>
+                    <span>{day.day}</span>
+                    <span className="font-extrabold">{day.dayOfTheMonth}</span>
                   </div>
-                  <div className="flex flex-col">
-                    {tasks.map((task) => {
-                      if (task.dayIndex !== day.dayOfTheMonth - 1) return null;
-                      return (
-                        <VirtualItem key={task.id}>
-                          <EventPill
-                            id={task.id}
-                            title={task.taskSummary || ""}
-                            time={`${millisecondsToHours(task.taskStart)} - ${millisecondsToHours(task.taskEnd)}`}
-                            colorClass={task.taskColor}
-                            onDragStart={(e) => handleDragStart(e, task, hash)}
-                          />
-                        </VirtualItem>
-                      );
-                    })}
-                  </div>
+                  <button
+                    onClick={() => handleOpenModal(currentMonthDays.indexOf(day))}
+                    className="opacity-0 group-hover:opacity-100 p-1.5 text-gray-400 hover:text-gray-900 bg-gray-50 hover:bg-gray-100 rounded-lg transition-all"
+                  >
+                    <MoreHorizontal size={16} />
+                  </button>
                 </div>
-              </VirtualItem>
+                <div className="flex flex-col">
+                  {tasks.map((task) => {
+                    if (task.dayIndex !== day.dayOfTheMonth - 1) return null;
+                    return (
+                      <VirtualItem key={task.id}>
+                        <EventPill
+                          id={task.id}
+                          title={task.taskSummary || ""}
+                          time={`${millisecondsToHours(task.taskStart)} - ${millisecondsToHours(task.taskEnd)}`}
+                          colorClass={task.taskColor}
+                          onDragStart={(e) => handleDragStart(e, task, hash)}
+                        />
+                      </VirtualItem>
+                    );
+                  })}
+                </div>
+              </div>
+
             );
           })}
         </div>
@@ -345,7 +369,7 @@ export default function App() {
   };
 
   return (
-    <CalendarTaskContextProvider hashScope="week">
+    <CalendarTaskContextProvider hashScope="day">
       <div className="min-h-screen bg-[#F8F9FB] flex flex-col font-sans selection:bg-indigo-100 selection:text-indigo-900 relative overflow-hidden">
         <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-indigo-200/40 rounded-full blur-[100px] pointer-events-none"></div>
         <div className="absolute bottom-[-10%] right-[-10%] w-[30%] h-[30%] bg-purple-200/40 rounded-full blur-[100px] pointer-events-none"></div>
