@@ -311,12 +311,6 @@ const CalendarGrid: React.FC<{ monthOffset: number }> = ({ monthOffset }) => {
     };
 
 
-    const colorOptions = [
-        { label: "Work Order", value: "bg-red-50 text-red-700 border-l-4 border-l-red-400" },
-        { label: "Move-In", value: "bg-emerald-50 text-emerald-700 border-l-4 border-l-emerald-400" },
-        { label: "Move-Out", value: "bg-blue-50 text-blue-700 border-l-4 border-l-blue-400" },
-        { label: "Notes", value: "bg-emerald-50 text-emerald-700 border-l-4 border-l-emerald-400" },
-    ];
 
     return (
         <ConfigProvider theme={{ token: { colorPrimary: "#3d5a35", borderRadius: 12 } }}>
