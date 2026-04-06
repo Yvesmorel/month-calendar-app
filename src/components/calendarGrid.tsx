@@ -14,7 +14,7 @@ import {
     getNewTaskForDropOrPaste,
     useCalendarTaskContext,
     getUniqueId,
-    updateOffsetWithDateCalendar,
+    updateOffsetWithDateCalendarForWeek,
     checkDuplicates,
 } from "react-weekly-planning";
 import {
@@ -250,7 +250,7 @@ const CalendarGrid: React.FC<{ monthOffset: number }> = ({ monthOffset }) => {
 
 
 
-        const dayWeekOffset = updateOffsetWithDateCalendar(selectedDayInfo.day);
+        const dayWeekOffset = updateOffsetWithDateCalendarForWeek(selectedDayInfo.day);
         const hash = getHash(dayWeekOffset, projectId, selectedDayInfo.dayIndex).day;
         const tasks = getTasks(hash);
 
@@ -390,7 +390,7 @@ const CalendarGrid: React.FC<{ monthOffset: number }> = ({ monthOffset }) => {
                                 currentMonthHourly[idx].day.getMonth() === today.getMonth() &&
                                 currentMonthHourly[idx].day.getFullYear() === today.getFullYear();
 
-                            const dayWeekOffset = updateOffsetWithDateCalendar(currentMonthHourly[idx].day);
+                            const dayWeekOffset = updateOffsetWithDateCalendarForWeek(currentMonthHourly[idx].day);
                             // Combine tasks from ALL projects for this day if no project is selected, 
                             // or fetch for the specifically selected project
                             const hashes = (selectedProjectId ? [selectedProjectId] : projects.map(p => p.id)).map(pid =>
