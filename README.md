@@ -1,46 +1,113 @@
-# Getting Started with Create React App
+# 🌿 Month Calendar Application
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+Une application de calendrier mensuel moderne, performante et esthétique, conçue avec **React**, **TypeScript** et un design inspiré par la nature ("Emerald Green"). Ce projet permet de gérer des tâches et des projets avec une interface fluide et intuitive.
 
-## Available Scripts
+---
 
-In the project directory, you can run:
+## ✨ Fonctionnalités
 
-### `npm start`
+- **Navigation Mensuelle Flue** : Changez de mois, revenez à aujourd'hui ou sélectionnez une date précise via un calendrier intégré.
+- **Gestion de Projets** : Créez des projets avec des visions, des objectifs et des niveaux de priorité distincts.
+- **Planification de Tâches** :
+  - Ajout de tâches via un Drawer latéral élégant.
+  - Gestion de la durée, de la priorité et de l'état de complétion.
+  - Liste de sous-étapes (milestones) pour chaque tâche.
+- **Glisser-Déposer (Drag & Drop)** : Déplacez facilement vos tâches d'un jour à l'autre.
+- **Détection de Collisions** : Empêche la superposition de tâches sur le même créneau horaire.
+- **Design Premium** : 
+  - Thème "Emerald Green" avec effets de glassmorphism.
+  - Décorations naturelles (ex: floating pot).
+  - Typographie moderne et icônes Lucide.
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in the browser.
+---
 
-The page will reload if you make edits.\
-You will also see any lint errors in the console.
+## 🚀 Technologies Utilisées
 
-### `npm test`
+- **Core** : [React 19](https://reactjs.org/), [TypeScript](https://www.typescriptlang.org/)
+- **Moteur de Calendrier** : [react-weekly-planning](https://www.npmjs.com/package/react-weekly-planning)
+- **Styling** : [Tailwind CSS](https://tailwindcss.com/)
+- **Composants UI** : [Ant Design (Antd)](https://ant.design/)
+- **Icônes** : [Lucide React](https://lucide.dev/)
+- **Gestion des Dates** : [Day.js](https://day.js.org/)
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+---
 
-### `npm run build`
+## 🏗️ Structure du Projet
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+```text
+src/
+├── components/          # Composants UI réutilisables
+│   ├── calendarGrid.tsx    # Grille principale du mois
+│   ├── calendarHeader.tsx  # Barre de navigation et titre
+│   ├── EventPill.tsx       # Rendu visuel d'une tâche
+│   └── virtualItem.tsx     # Wrapper pour les éléments de la grille
+├── contexts/            # Contextes React (Projets, etc.)
+│   └── ProjectContext.tsx  # Gestion de l'état des projets
+├── definition.ts        # Types et Interfaces TypeScript
+├── App.tsx              # Point d'entrée principal
+└── index.tsx           # Initialisation React
+```
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+---
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+## 🛠️ Installation et Lancement
 
-### `npm run eject`
+### 1. Cloner le projet
+```bash
+git clone <url-du-repo>
+cd month-calendar-app
+```
 
-**Note: this is a one-way operation. Once you `eject`, you can’t go back!**
+### 2. Installer les dépendances
+```bash
+npm install
+```
 
-If you aren’t satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+### 3. Lancer l'application en mode développement
+```bash
+npm start
+```
+L'application sera accessible sur [http://localhost:3000](http://localhost:3000).
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you’re on your own.
+---
 
-You don’t have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn’t feel obligated to use this feature. However we understand that this tool wouldn’t be useful if you couldn’t customize it when you are ready for it.
+## 📖 Guide d'Utilisation
 
-## Learn More
+### Navigation
+- Utilisez les flèches **`<`** et **`>`** dans l'en-tête pour naviguer entre les mois.
+- Cliquez sur **"Today"** pour revenir au mois actuel.
+- Utilisez le sélecteur de date pour sauter directement à un mois/année spécifique.
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+### Gestion des Projets
+- Dans la barre latérale gauche, cliquez sur le bouton **`+`** pour créer un nouveau projet.
+- Sélectionnez un projet pour filtrer les tâches affichées ou pour définir le projet par défaut des nouvelles tâches.
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+### Gestion des Tâches
+- **Créer** : Cliquez sur n'importe quelle cellule du calendrier pour ouvrir le formulaire de création.
+- **Modifier** : Cliquez sur une tâche existante (Event Pill) pour modifier ses détails.
+- **Déplacer** : Maintenez le clic sur une tâche et glissez-la vers un autre jour.
+- **Compléter** : Cliquez sur la checkbox d'une tâche directement dans la grille pour marquer son état.
+
+---
+
+## 🎨 Design System
+
+Le projet utilise une palette de couleurs centrée sur l'émeraude et la nature :
+- **Primaire** : `#3d5a35` (Emerald Green)
+- **Fonds** : Glassmorphism avec `white/40` et `backdrop-blur`.
+- **Typographie** : Font sans-serif propre avec graisses variables (Black pour les titres).
+
+---
+
+## 📦 Scripts Disponibles
+
+- `npm start` : Lance le serveur de développement.
+- `npm run build` : Crée une version optimisée pour la production.
+- `npm test` : Lance les tests unitaires.
+- `npm run eject` : Permet de personnaliser la configuration de build (irréversible).
+
+---
+
+## 📄 Licence
+
+Ce projet est sous licence MIT. Libre à vous de l'utiliser et de le modifier !
