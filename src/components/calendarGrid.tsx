@@ -387,14 +387,14 @@ const CalendarGrid: React.FC<{ monthOffset: number }> = ({ monthOffset }) => {
                     <div className="grid grid-cols-7 flex-1">
                         {currentMonthDays.map((day, idx) => {
                             const isToday = day.dayOfTheMonth === today.getDate() &&
-                                currentMonthHourly[day.dayOfTheMonth - 1].day.getMonth() === today.getMonth() &&
-                                currentMonthHourly[day.dayOfTheMonth - 1].day.getFullYear() === today.getFullYear();
+                                currentMonthHourly[idx].day.getMonth() === today.getMonth() &&
+                                currentMonthHourly[idx].day.getFullYear() === today.getFullYear();
 
-                            const dayWeekOffset = updateOffsetWithDateCalendar(currentMonthHourly[day.dayOfTheMonth - 1].day);
+                            const dayWeekOffset = updateOffsetWithDateCalendar(currentMonthHourly[idx].day);
                             // Combine tasks from ALL projects for this day if no project is selected, 
                             // or fetch for the specifically selected project
                             const hashes = (selectedProjectId ? [selectedProjectId] : projects.map(p => p.id)).map(pid =>
-                                getHash(dayWeekOffset, pid, day.dayOfTheMonth - 1).day
+                                getHash(dayWeekOffset, pid, idx).day
                             );
 
                             const allDayTasks = hashes.flatMap(hash => getTasks(hash));
@@ -408,7 +408,7 @@ const CalendarGrid: React.FC<{ monthOffset: number }> = ({ monthOffset }) => {
                                     onDragOver={(e) => { e.preventDefault(); setDragOverDay(idx); }}
                                     onDragLeave={() => setDragOverDay(null)}
                                     // Use first project hash for drop if none selected
-                                    onDrop={(e) => handleDrop(e, day.dayOfTheMonth - 1, getHash(dayWeekOffset, selectedProjectId || projects[0].id, day.dayOfTheMonth - 1).day)}
+                                    onDrop={(e) => handleDrop(e, idx, getHash(dayWeekOffset, selectedProjectId || projects[0].id, idx).day)}
                                     onClick={() => handleOpenModal(idx)}
                                     className={`group relative p-4 min-h-[160px] flex flex-col transition-all duration-300 border-r-2 border-b-2 border-gray-100 last:border-r-0 cursor-pointer
                       ${isToday ? "bg-[#3d5a35]/5 shadow-inner" : "bg-transparent hover:bg-white/40"}
@@ -435,7 +435,7 @@ const CalendarGrid: React.FC<{ monthOffset: number }> = ({ monthOffset }) => {
                                     {/* Day tasks list */}
                                     <div className="flex-1 overflow-y-auto pr-1 flex flex-col gap-1.5 scrollbar-hide hover:scrollbar-default">
                                         {allDayTasks.map((task) => {
-                                            if (task.dayIndex !== day.dayOfTheMonth - 1) return null;
+                                            if (task.dayIndex !== idx) return null;
                                             const project = projects.find(p => p.id === task.groupId);
                                             const extendedTask = task as TaskFeildsType;
                                             return (
@@ -449,12 +449,12 @@ const CalendarGrid: React.FC<{ monthOffset: number }> = ({ monthOffset }) => {
                                                         priority={extendedTask.priority}
                                                         stepsCount={extendedTask.steps?.length}
                                                         completedStepsCount={extendedTask.steps?.filter(s => s.completed).length}
-                                                        onDragStart={(e) => handleDragStart(e, task, getHash(dayWeekOffset, task.groupId, day.dayOfTheMonth - 1).day)}
+                                                        onDragStart={(e) => handleDragStart(e, task, getHash(dayWeekOffset, task.groupId, idx).day)}
                                                         onDragEnd={handleDragEnd}
-                                                        onToggleCompletion={(e) => handleToggleCompletion(e, extendedTask, getHash(dayWeekOffset, task.groupId, day.dayOfTheMonth - 1).day)}
+                                                        onToggleCompletion={(e) => handleToggleCompletion(e, extendedTask, getHash(dayWeekOffset, task.groupId, idx).day)}
                                                         onClick={(e) => {
                                                             e?.stopPropagation();
-                                                            handleEditTask(task, getHash(dayWeekOffset, task.groupId, day.dayOfTheMonth - 1).day);
+                                                            handleEditTask(task, getHash(dayWeekOffset, task.groupId, idx).day);
                                                         }}
                                                     />
                                                 </VirtualItem>
