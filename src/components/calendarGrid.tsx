@@ -163,11 +163,14 @@ const CalendarGrid: React.FC<{ monthOffset: number }> = ({ monthOffset }) => {
     const handleDragStart = (e: React.DragEvent, task: TaskFeildsType, hash: string) => {
         const target = e.currentTarget as HTMLElement;
         target.style.opacity = "0.4";
-        sessionStorage.setItem("calendardragtaskId", task.id);
-        sessionStorage.setItem("calendardragtaskStart", task.taskStart.toString());
-        sessionStorage.setItem("calendardragtaskEnd", task.taskEnd.toString());
-        sessionStorage.setItem("calendardragdayIndex", task.dayIndex.toString());
-        sessionStorage.setItem("calendardraghash", hash);
+        // Set task data in dataTransfer (JSON format)
+        e.dataTransfer.setData("application/json", JSON.stringify({
+            id: task.id,
+            taskStart: task.taskStart,
+            taskEnd: task.taskEnd,
+            dayIndex: task.dayIndex,
+            hash: hash
+        }));
     };
 
     /**
@@ -186,7 +189,7 @@ const CalendarGrid: React.FC<{ monthOffset: number }> = ({ monthOffset }) => {
     const handleDrop = (e: React.DragEvent, dayIndex: number, hash: string) => {
         e.preventDefault();
         setDragOverDay(null);
-        const result = getNewTaskForDropOrPaste(dayIndex, selectedProjectId || "Default", getTask, hash);
+        const result = getNewTaskForDropOrPaste(e, dayIndex, selectedProjectId || "Default", getTask, hash);
         if (result && result.newTask) {
             const tasks = getTasks(hash);
             const isDuplicate = checkDuplicates(
